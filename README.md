@@ -1,33 +1,41 @@
-#  History-Geo MCP: Kişisel Tarih ve Coğrafya Veri Sunucusu
+# History-Geo MCP: Kişisel Tarih ve Coğrafya Veri Sunucusu
 
-Bu çalışma, **Model Context Protocol (MCP)** standartları kullanılarak geliştirilmiş, yerel bir veritabanı ile yapay zeka (LLM) arasında köprü kuran özel bir sistemdir. Proje, bilgisayarımda bulunan yerel verileri Claude Desktop arayüzü üzerinden sorgulanabilir hale getirmektedir.
+Bu proje, **Model Context Protocol (MCP)** standartlarını kullanarak yerel bir **SQLite** veritabanı ile yapay zeka (LLM) modelleri arasında köprü kuran profesyonel bir veri sunucusudur. 
 
 ##  Proje Vizyonu
-Yapay zeka modelleri genellikle statik ve genel bilgilere sahiptir. Bu proje ile hedeflediğim nokta, yapay zekayı kendi bilgisayarımdaki **SQLite** veritabanıyla entegre ederek; sadece bana özel veya yerel kaynaklardaki verilere (İzmir ve çevresi tarihi mekanlar gibi) hakim bir asistan oluşturmaktır.
+Yapay zeka modellerinin statik bilgilerini aşmak ve onlara yerel, özel verilerle (İzmir ve çevresi tarihi mekanlar gibi) bağlam kazandırmak amacıyla geliştirilmiştir. Bu sistem sayesinde Claude Desktop gibi arayüzler, bilgisayarınızdaki veritabanını bir "araç" (tool) gibi kullanabilir.
 
-##  Sistem Mimarisi
-Sistem üç ana bileşenden oluşmaktadır:
+##  Sistem Mimarisi ve Teknik Detaylar
+Proje, taşınabilirlik ve sürdürülebilirlik ilkeleri gözetilerek inşa edilmiştir:
 
-1. **Veri Katmanı (SQLite):** İzmir'in Bornova ve çevresindeki tarihi noktaların (Yeşilova Höyüğü, Belkahve vb.) dönem ve açıklama bazlı saklandığı `tarih_rehberi.db` dosyası.
-2. **Protokol Katmanı (FastMCP):** Python diliyle yazılmış, veritabanı sorgularını yapay zekanın anlayabileceği "araçlara" (tools) dönüştüren MCP sunucusu.
-3. **Arayüz Katmanı (Claude Desktop):** Sunucuya bağlanan ve `yer_sorgula` yeteneğini kullanarak kullanıcıyla doğal dilde etkileşime geçen istemci.
+*   **Dinamik Dosya Yönetimi:** Kod içerisinde sabit dosya yolları (C:/Users/...) yerine `os.path` modülü kullanılmıştır. Bu sayede proje, herhangi bir bilgisayarda klasör yapısından bağımsız olarak çalışabilir.
+*   **Veri Katmanı:** SQLite veritabanı motoru tercih edilmiştir. Veritabanı tek bir `.db` dosyası halindedir ve ek bir kurulum gerektirmeden her ortamda sorgulanabilir.
+*   **Protokol Katmanı:** Python ve **FastMCP** kütüphanesi ile yapılandırılmıştır.
 
----
+##  Kurulum ve Çalıştırma Talimatları
+Bu projeyi başka bir bilgisayarda çalıştırmak için aşağıdaki adımları izleyin:
 
-##  Kullanılan Teknolojik Araçlar
-* **Python:** Arka plan mantığı ve veritabanı yönetimi.
-* **FastMCP Library:** Modern Model Context Protocol standartlarının uygulanması.
-* **SQL Server Mantığı & SQLite:** İlişkisel veritabanı yönetimi ve sorgulama süreçleri.
-* **VS Code:** Kod geliştirme ve terminal operasyonları.
+### 1. Gereksinimlerin Yüklenmesi
+Öncelikle gerekli kütüphaneyi terminal üzerinden yükleyin:
+```bash
+pip install fastmcp
+```
 
----
+### 2. Veritabanının Hazırlanması
+Veritabanı tablosunu oluşturmak ve örnek verileri (Yeşilova Höyüğü, Kadifekale vb.) içeri aktarmak için kurulum dosyasını çalıştırın:
 
-## Uygulanan Fonksiyonlar ve Yetenekler
+```bash
+python data_setup.py
+```
 
-### Veritabanı Otomasyonu (`data_setup.py`)
-Sistem ilk aşamada veritabanı tablolarını otomatik olarak oluşturur ve normalize edilmiş verileri tabloya işler. Bu sayede veri bütünlüğü sağlanır.
+### 3. Sunucuyu Başlatma
+Sunucuyu yerel makinenizde aktif hale getirmek için terminale şu komutu yazın:
 
-### Akıllı Sorgu Aracı (`yer_sorgula`)
-Yapay zeka, kullanıcıdan gelen "Bornova'da ne var?" gibi bir isteği algıladığında arka planda `server.py` üzerinden SQL sorgusu çalıştırır. 
-* **Sorgu Mantığı:** `SELECT ad, donem, aciklama FROM yerler WHERE ilce LIKE ?`
-* **Sonuç:** Kullanıcıya sadece ilgili ilçedeki tarihsel dönemler ve açıklamalar filtrelenerek sunulur.
+```bash
+python server.py
+```
+
+##  Kullanılan Yetenekler (Tools)
+Sistem, yapay zekanın veritabanı ile konuşmasını sağlayan şu fonksiyonel aracı barındırır:
+
+*   **`yer_sorgula(ilce_adi)`**: Kullanıcının doğal dilde verdiği ilçe ismini (örneğin: "Bornova") algılar. Arka planda veritabanında `LIKE` operatörü ile akıllı filtreleme yaparak; mekanın adını, tarihsel dönemini ve kısa açıklamasını doğrudan yapay zekaya aktarır. Bu sayede LLM, sadece veritabanında var olan güncel ve yerel bilgileri kullanarak yanıt üretir.
